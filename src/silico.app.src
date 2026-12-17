@@ -1,0 +1,10 @@
+{application, silico, [
+    {description, "Unified read-only CPU, GPU, and NPU hardware topology and capabilities introspection for BEAM"},
+    {vsn, "0.1.0"},
+    {registered, []},
+    {applications, [kernel, stdlib, silico_cpu, silico_gpu, silico_npu]},
+    {env, []},
+    {modules, [silico, silico_gleam_ffi]},
+    {licenses, ["Apache-2.0"]},
+    {links, [{"GitHub", "https://github.com/haruno-haru/silico"}]}
+]}.

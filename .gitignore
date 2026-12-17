@@ -1,0 +1,10 @@
+/_build/
+/build/
+/deps/
+/doc/
+/ebin/
+/erl_crash.dump
+/manifest.toml
+/mix.lock
+/rebar.lock
+/*.tar

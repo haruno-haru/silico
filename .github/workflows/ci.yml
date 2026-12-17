@@ -1,0 +1,165 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: ${{ matrix.os }} (OTP ${{ matrix.otp }} / Elixir ${{ matrix.elixir }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            otp: "26"
+            elixir: "1.15"
+            gleam: ""
+          - os: ubuntu-24.04
+            otp: "27"
+            elixir: "1.18"
+            gleam: "latest"
+          - os: ubuntu-24.04
+            otp: "28"
+            elixir: "1.18"
+            gleam: "latest"
+          - os: ubuntu-24.04-arm
+            otp: "28"
+            elixir: "1.18"
+            gleam: "latest"
+          - os: macos-latest
+            otp: "28"
+            elixir: "1.18"
+            gleam: "latest"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up BEAM
+        uses: erlef/setup-beam@v1
+        with:
+          otp-version: ${{ matrix.otp }}
+          elixir-version: ${{ matrix.elixir }}
+          rebar3-version: "3"
+          gleam-version: ${{ matrix.gleam }}
+
+      - name: Erlang (rebar3 + prebuilt NIFs)
+        run: |
+          rebar3 eunit
+          erl -noshell -pa _build/test/lib/*/ebin -eval '
+            Status = silico:nif_status(),
+            #{cpu := true, gpu := true, npu := true} = Status,
+            {ok, Sys} = silico:system(),
+            {ok, Caps} = silico:capabilities(Sys),
+            true = maps:is_key(<<"cpu.arch">>, Caps),
+            true = maps:is_key(<<"gpu.count">>, Caps),
+            true = maps:is_key(<<"npu.count">>, Caps),
+            {ok, Summary} = silico:format_system(Sys),
+            io:format("~ts~n", [Summary]),
+            halt(0).
+          '
+
+      - name: Erlang (rebar3 + pure_erlang)
+        env:
+          SILICO_CPU_NO_NIF: "1"
+          SILICO_GPU_NO_NIF: "1"
+          SILICO_NPU_NO_NIF: "1"
+        run: |
+          rm -rf _build
+          rebar3 eunit
+          erl -noshell -pa _build/test/lib/*/ebin -eval '
+            #{cpu := false, gpu := false, npu := false} = silico:nif_status(),
+            {ok, Sys} = silico:system(#{method => pure_erlang}),
+            pure_erlang = maps:get(method, maps:get(probe, maps:get(cpu, Sys))),
+            halt(0).
+          '
+
+      - name: Elixir (mix + prebuilt NIFs)
+        env:
+          MIX_ENV: test
+        run: |
+          rm -rf _build deps mix.lock
+          mix local.hex --force --if-missing
+          mix deps.get
+          mix test
+          mix run -e '
+            %{cpu: true, gpu: true, npu: true} = Silico.nif_status()
+            {:ok, sys} = Silico.system()
+            true = sys.cpu.probe.method == :nif
+            true = sys.gpu.probe.method == :nif
+            true = sys.npu.probe.method == :nif
+          '
+
+      - name: Gleam (gleam test + docs)
+        if: matrix.gleam != ''
+        run: |
+          rm -rf _build build manifest.toml
+          gleam test
+          gleam docs build
+
+  quality:
+    name: Format, Docs, and Packaging
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up BEAM
+        uses: erlef/setup-beam@v1
+        with:
+          otp-version: "28"
+          elixir-version: "1.18"
+          rebar3-version: "3"
+
+      - name: Check formatting and build ExDoc
+        run: |
+          mix local.hex --force --if-missing
+          mix format --check-formatted
+          mix deps.get
+          mix docs --warnings-as-errors
+
+      - name: Verify Hex package and downstream consumers
+        run: |
+          PKG_DIR="$(mktemp -d)"
+          mix hex.build --unpack -o "$PKG_DIR/silico"
+
+          mkdir -p "$PKG_DIR/app_no_jason"
+          cat > "$PKG_DIR/app_no_jason/mix.exs" <<EOF
+          defmodule AppNoJason.MixProject do
+            use Mix.Project
+            def project, do: [app: :app_no_jason, version: "0.1.0", elixir: "~> 1.15", deps: [{:silico, path: "$PKG_DIR/silico"}]]
+          end
+          EOF
+          (cd "$PKG_DIR/app_no_jason" && mix deps.get && mix run -e '
+            false = Code.ensure_loaded?(Jason)
+            {:ok, sys} = Silico.system()
+            true = sys.vsn == 1
+          ')
+
+          mkdir -p "$PKG_DIR/app_with_jason"
+          cat > "$PKG_DIR/app_with_jason/mix.exs" <<EOF
+          defmodule AppWithJason.MixProject do
+            use Mix.Project
+            def project, do: [app: :app_with_jason, version: "0.1.0", elixir: "~> 1.15", deps: [{:silico, path: "$PKG_DIR/silico"}, {:jason, "~> 1.4"}]]
+          end
+          EOF
+          (cd "$PKG_DIR/app_with_jason" && mix deps.get && mix run -e '
+            {:ok, sys} = Silico.system()
+            json = Jason.encode!(sys)
+            false = String.contains?(json, "raw_erlang")
+            decoded = Jason.decode!(json)
+            true = decoded["vsn"] == 1
+            true = is_map(decoded["cpu"])
+            true = is_map(decoded["gpu"])
+            true = is_map(decoded["npu"])
+          ')
