@@ -39,7 +39,7 @@ Silico.NPU (macos/aarch64, method=nif, devices=1)
 ```elixir
 # mix.exs
 def deps do
-  [{:silico, "~> 0.1.0"}]
+  [{:silico, "~> 0.1.1"}]
 end
 ```
 
@@ -59,7 +59,7 @@ json = Jason.encode!(sys)                    # also supports Elixir 1.18+ JSON.e
 
 ```erlang
 %% rebar.config
-{deps, [{silico, "0.1.0"}]}.
+{deps, [{silico, "0.1.1"}]}.
 ```
 
 ```erlang

@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.1.1] - 2026-12-22
+
+### Changed
+- Raise minimum subsystem dependencies to `silico_cpu ~> 0.1.4` (full Linux RISC-V `hwprobe`/auxv/metadata probing and expanded x86_64/ARM64/RISC-V ISA detection), `silico_gpu ~> 0.1.2` (NIF stack/hot-upgrade safety and Linux PCI/DRM parity), and `silico_npu ~> 0.1.2` (deduplicated PCI/USB allowlists, strict C/Erlang parity, and Dual Coral M.2 switch coverage).
+
 ## [0.1.0] - 2026-12-17
 
 ### Added

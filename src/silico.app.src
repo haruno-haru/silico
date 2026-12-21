@@ -1,6 +1,6 @@
 {application, silico, [
     {description, "Unified read-only CPU, GPU, and NPU hardware topology and capabilities introspection for BEAM"},
-    {vsn, "0.1.0"},
+    {vsn, "0.1.1"},
     {registered, []},
     {applications, [kernel, stdlib, silico_cpu, silico_gpu, silico_npu]},
     {env, []},

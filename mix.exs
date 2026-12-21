@@ -4,7 +4,7 @@ defmodule Silico.MixProject do
   def project do
     [
       app: :silico,
-      version: "0.1.0",
+      version: "0.1.1",
       elixir: "~> 1.15",
       start_permanent: Mix.env() == :prod,
       erlc_paths: ["src"],
@@ -26,9 +26,9 @@ defmodule Silico.MixProject do
 
   defp deps do
     [
-      {:silico_cpu, "~> 0.1.2"},
-      {:silico_gpu, "~> 0.1.1"},
-      {:silico_npu, "~> 0.1.1"},
+      {:silico_cpu, "~> 0.1.4"},
+      {:silico_gpu, "~> 0.1.2"},
+      {:silico_npu, "~> 0.1.2"},
       {:jason, "~> 1.4", optional: true},
       {:ex_doc, "~> 0.34", only: :dev, runtime: false}
     ]
@@ -59,7 +59,7 @@ defmodule Silico.MixProject do
     [
       main: "readme",
       source_url: "https://github.com/haruno-haru/silico",
-      source_ref: "v0.1.0",
+      source_ref: "v0.1.1",
       extras: ["README.md", "CHANGELOG.md", "LICENSE"]
     ]
   end

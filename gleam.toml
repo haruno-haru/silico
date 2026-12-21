@@ -1,13 +1,13 @@
 name = "silico"
-version = "0.1.0"
+version = "0.1.1"
 target = "erlang"
 description = "Unified read-only CPU, GPU, and NPU hardware topology and capabilities introspection for Erlang, Elixir, and Gleam."
 licences = ["Apache-2.0"]
 repository = { type = "github", user = "haruno-haru", repo = "silico" }
 
 [dependencies]
-silico_cpu = ">= 0.1.2 and < 1.0.0"
-silico_gpu = ">= 0.1.1 and < 1.0.0"
-silico_npu = ">= 0.1.1 and < 1.0.0"
+silico_cpu = ">= 0.1.4 and < 1.0.0"
+silico_gpu = ">= 0.1.2 and < 1.0.0"
+silico_npu = ">= 0.1.2 and < 1.0.0"
 
 [dev-dependencies]
